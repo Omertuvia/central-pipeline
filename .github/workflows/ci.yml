@@ -83,3 +83,24 @@ jobs:
             --name ca-$APP-staging-east-us \
             --resource-group rg-$APP-staging-east-us \
             --image $IMAGE
+deploy-prod:
+  needs: [deploy-staging,build-scan-push]
+  environment: prod
+  runs-on: ubuntu-latest
+  steps:
+    - name: login to azure
+      uses: azure/login@v2
+      with:
+        client-id: ${{ vars.AZURE_CLIENT_ID }}
+        tenant-id: ${{ vars.AZURE_TENANT_ID }}
+        subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    - name: deploy to prod
+      shell: bash
+      env:
+        APP: ${{ needs.build-scan-push.outputs.app }}
+        IMAGE: ${{ needs.build-scan-push.outputs.image }}
+      run: |
+        az containerapp update \
+          --name ca-$APP-prod-east-us \
+          --resource-group rg-$APP-prod-east-us \
+          --image $IMAGE 
