@@ -1,5 +1,6 @@
-name: demo pipeline
-on: push
+name: app pipeline
+on: 
+  workflow_call:
 
 jobs:
   scan-code:
@@ -37,7 +38,7 @@ jobs:
       - name: push image
         run: echo "pushing image to ACR"
 
-  deploy:
+  deploy-staging:
     needs: build-scan-push
     runs-on: ubuntu-latest
     steps:
