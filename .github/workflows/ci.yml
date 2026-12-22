@@ -21,20 +21,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: get version
+      - name: get version and image name
         shell: bash
         run: |
-          VERSION=$(cat version.txt | tr -d '[:space:]')
+          VERSION=$(cat version.txt | tr -d '[:space:]') # remove spaces and line breaks
+
+          REPO=$(echo "$GITHUB_REPOSITORY" | cut -d '/' -f 2) # get the second part of the repository, after the / (app-AppName)
+          APP=$(echo "$REPO" | sed 's/^app-//') # remove the app- (from "app-AppName" to "AppName")
+          APP=$(echo "$APP" | tr '[:upper:]' '[:lower:]') # make upper characters to lower characters (from "AppName" to "appname")
+
           echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "IMAGE=omertacr.azurecr.io/$APP:$VERSION" >> $GITHUB_ENV
       - name: build image
         run: |
           set -x
-          docker build -t pipelines-app:$VERSION .
+          docker build -t $IMAGE .
           docker image list
       - name: scan image
         run: |
           set -x
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image pipelines-app:$VERSION \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image $IMAGE \
           --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed
       - name: login to azure
         uses: azure/login@v2
