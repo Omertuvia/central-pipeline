@@ -17,7 +17,9 @@ jobs:
 
   build-scan-push:
     needs: scan-code
-    environment: staging
+    environment:
+      name: staging
+      deployment: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
