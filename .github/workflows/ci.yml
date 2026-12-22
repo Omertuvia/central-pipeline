@@ -21,9 +21,13 @@ jobs:
       name: staging
       deployment: false
     runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.info.outputs.app }}
+      image: ${{ steps.info.outputs.image }}
     steps:
       - uses: actions/checkout@v4
       - name: get version and image name
+        id: info
         shell: bash
         run: |
           VERSION=$(cat version.txt | tr -d '[:space:]') # remove spaces and line breaks
@@ -32,8 +36,10 @@ jobs:
           APP=$(echo "$REPO" | sed 's/^app-//') # remove the app- (from "app-AppName" to "AppName")
           APP=$(echo "$APP" | tr '[:upper:]' '[:lower:]') # make upper characters to lower characters (from "AppName" to "appname")
 
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "IMAGE=omertacr.azurecr.io/$APP:$VERSION" >> $GITHUB_ENV
+
+          echo "app=$APP" >> $GITHUB_OUTPUT
+          echo "image=omertacr.azurecr.io/$APP:$VERSION" >> $GITHUB_OUTPUT
       - name: build image
         run: |
           set -x
@@ -58,6 +64,22 @@ jobs:
 
   deploy-staging:
     needs: build-scan-push
+    environment: staging
     runs-on: ubuntu-latest
     steps:
-      - run: echo "deploying to staging"
+      - name: login to azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: deploy to staging
+        shell: bash
+        env:
+          APP: ${{ needs.build-scan-push.outputs.app }}
+          IMAGE: ${{ needs.build-scan-push.outputs.image }}
+        run: |
+          az containerapp update \
+            --name ca-$APP-staging-east-us \
+            --resource-group rg-$APP-staging-east-us \
+            --image $IMAGE
