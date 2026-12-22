@@ -17,6 +17,7 @@ jobs:
 
   build-scan-push:
     needs: scan-code
+    environment: staging
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +36,12 @@ jobs:
           set -x
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image pipelines-app:$VERSION \
           --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed
+      - name: login to azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: push image
         run: echo "pushing image to ACR"
 
