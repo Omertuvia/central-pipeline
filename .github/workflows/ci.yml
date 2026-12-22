@@ -1,0 +1,44 @@
+name: demo pipeline
+on: push
+
+jobs:
+  scan-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: scan for leaks
+        id: gitleaks
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 dir /repo -v --redact
+
+      - name: catch faliure
+        if: failure() && steps.gitleaks.outcome == 'failure'
+        run: echo "::error::A secret was found. Revoke/rotate it NOW, then remove it from the code."
+
+  build-scan-push:
+    needs: scan-code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: get version
+        shell: bash
+        run: |
+          VERSION=$(cat version.txt | tr -d '[:space:]')
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+      - name: build image
+        run: |
+          set -x
+          docker build -t pipelines-app:$VERSION .
+          docker image list
+      - name: scan image
+        run: |
+          set -x
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image pipelines-app:$VERSION \
+          --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed
+      - name: push image
+        run: echo "pushing image to ACR"
+
+  deploy:
+    needs: build-scan-push
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "deploying to staging"
