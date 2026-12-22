@@ -49,7 +49,10 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: push image
-        run: echo "pushing image to ACR"
+        shell: bash
+        run: |
+          az acr login --name omertacr
+          docker push $IMAGE
 
   deploy-staging:
     needs: build-scan-push
