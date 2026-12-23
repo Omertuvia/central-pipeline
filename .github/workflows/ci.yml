@@ -31,6 +31,10 @@ jobs:
         shell: bash
         run: |
           VERSION=$(cat version.txt | tr -d '[:space:]') # remove spaces and line breaks
+          if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then # if $VERSION is not like x.y.z
+            echo "::error::version.txt must look like 1.0.12, but it says '$VERSION'"
+            exit 1
+          fi
 
           REPO=$(echo "$GITHUB_REPOSITORY" | cut -d '/' -f 2) # get the second part of the repository, after the / (app-AppName)
           APP=$(echo "$REPO" | sed 's/^app-//') # remove the app- (from "app-AppName" to "AppName")
