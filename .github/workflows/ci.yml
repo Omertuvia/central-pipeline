@@ -64,6 +64,11 @@ jobs:
         shell: bash
         run: |
           az acr login --name omertacr
+          # check if the tag already exists on the ACR in Azure, fail if true
+          if docker manifest inspect $IMAGE > /dev/null 2>&1; then
+            echo "::error::$IMAGE already exists. Bump the version in version.txt and push again"
+            exit 1
+          fi
           docker push $IMAGE
 
   deploy-staging:
