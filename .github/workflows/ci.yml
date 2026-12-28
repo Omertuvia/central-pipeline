@@ -65,8 +65,7 @@ jobs:
         run: |
           az acr login --name omertacr
           # gets the manifest of the image, and always have exit code 0, so the step wont fail. faliure of the inspect command is expected and good in case the image does not exist
-          #manifest=$(docker manifest inspect $IMAGE 2>&1) || true
-          manifest=$(docker manifest inspect omertacrr.azurecr.io\timewellspent:1.0.2 2>&1) || true
+          manifest=$(docker manifest inspect $IMAGE 2>&1) || true
           echo "$manifest"
           # if the output of the command has "no such manifest", that means the image does not exist in the ACR, safe to push. any other output, stop the pipeline
           if [[ "$manifest" == *"no such manifest"* ]]; then
