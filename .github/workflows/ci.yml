@@ -70,7 +70,7 @@ jobs:
           if [[ "$manifest" == *"no such manifest"* ]]; then
             docker push $IMAGE
           else
-            echo "::error::Pushing the image - $IMAGE failed. Either the image already exists (bump the version in version.txt and try again), or the job did not reach the ACR"
+            echo "::error::Pushing the image - $IMAGE to the ACR failed. Either the image already exists (bump the version in version.txt and try again), or the job did not reach the ACR"
             exit 1
           fi
 
