@@ -64,12 +64,15 @@ jobs:
         shell: bash
         run: |
           az acr login --name omertacr
-          # check if the tag already exists on the ACR in Azure, fail if true
-          if docker manifest inspect $IMAGE > /dev/null 2>&1; then
-            echo "::error::$IMAGE already exists. Bump the version in version.txt and push again"
+          # gets the manifest of the image, and always have exit code 0, so the step wont fail. faliure of the inspect command is expected and good in case the image does not exist
+          manifest=$(docker manifest inspect $IMAGE 2>&1) || true
+          # if the output of the command has "no such manifest", that means the image does not exist in the ACR, safe to push. any other output, stop the pipeline
+          if [[ "$manifest" == *"no such manifest"* ]]; then
+            docker push $IMAGE
+          else
+            echo "::error::Pushing the image - $IMAGE failed. Either the image already exists (bump the version in version.txt and try again), or the job did not reach the ACR"
             exit 1
           fi
-          docker push $IMAGE
 
   deploy-staging:
     needs: build-scan-push
